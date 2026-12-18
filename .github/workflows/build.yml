@@ -1,112 +1,30 @@
-name: Build sunstone KernelSU kernel (NOT TESTED)
+name: Build CTH KernelSU Manager APK
 on:
+  push:
+    paths: ['app/**']
   workflow_dispatch:
-    inputs:
-      build_modules:
-        description: 'Also build modules (slower, more disk)'
-        type: boolean
-        default: false
-concurrency:
-  group: sunstone-kernelsu-build
-  cancel-in-progress: false
 jobs:
   build:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-          df -h /
-      - name: Deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bc bison flex libssl-dev libelf-dev libncurses-dev \
-            dwarves lz4 zstd cpio rsync kmod device-tree-compiler python3 python-is-python3 \
-            git curl zip gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi
-      - name: Clone kernel (crDroid sm6375 14.0)
-        run: git clone --depth=1 -b 14.0 https://github.com/crdroidandroid/android_kernel_xiaomi_sm6375 kernel
-      - name: Clang r416183b (single-toolchain tarball, NOT full prebuilts clone)
-        run: |
-          set -euo pipefail
-          mkdir -p clang
-          curl -fL --retry 3 "https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android12-release/clang-r416183b.tar.gz" -o clang.tar.gz
-          tar -xzf clang.tar.gz -C clang
-          rm clang.tar.gz
-          ./clang/bin/clang --version
-      - name: Integrate KernelSU v0.9.5 (non-GKI, kprobe)
-        working-directory: kernel
-        run: |
-          set -euo pipefail
-          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/v0.9.5/kernel/setup.sh" | bash -s v0.9.5
-          test -d drivers/kernelsu
-          grep -q kernelsu drivers/Makefile
-      - name: Configure (force KSU/kprobes/overlay, verify)
-        working-directory: kernel
-        run: |
-          set -euo pipefail
-          export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            moonstone_defconfig
-          scripts/config --file out/.config \
-            -e KSU -e KPROBES -e KPROBE_EVENTS -e OVERLAY_FS -e KALLSYMS_ALL
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            olddefconfig
-          for c in CONFIG_KSU CONFIG_KPROBES CONFIG_KPROBE_EVENTS CONFIG_OVERLAY_FS; do
-            grep -qx "$c=y" out/.config || { echo "MISSING $c"; grep "$c" out/.config || true; exit 1; }
-          done
-          grep -E 'CONFIG_(KSU|KPROBES|KPROBE_EVENTS|OVERLAY_FS|BUILD_ARM64_UNCOMPRESSED_KERNEL|BUILD_ARM64_DT_OVERLAY)=' out/.config
-      - name: Build Image only (no dtbo.img target in this kernel tree)
-        working-directory: kernel
-        run: |
-          set -o pipefail
-          export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
-          TARGETS="Image"
-          if [ "${{ inputs.build_modules }}" = "true" ]; then TARGETS="$TARGETS modules"; fi
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
-            CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
-            -j"$(nproc)" $TARGETS 2>&1 | tee ../build.log
-          ls -lh out/arch/arm64/boot/
-          test -s out/arch/arm64/boot/Image
-      - name: Build dtbs (optional, non-fatal)
-        working-directory: kernel
-        continue-on-error: true
-        run: |
-          export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
-          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- -j"$(nproc)" dtbs || echo "dtbs failed (non-fatal, stock dtbo/vendor_boot will be kept)"
-          ls out/arch/arm64/boot/dts/vendor/qcom/ 2>/dev/null | head || true
-      - name: Package artifact
-        run: |
-          set -euo pipefail
-          mkdir -p dist
-          cp kernel/out/arch/arm64/boot/Image dist/
-          cp kernel/out/.config dist/kernel.config
-          cp scripts/repack-boot.py dist/
-          cat > dist/README-NOT-TESTED.txt <<'EOF'
-          NOT TESTED - sunstone OS2.0.6.0.UMQTWXM Android 14
-          1) Keep stock boot.img (134217728 bytes) safe for rollback.
-          2) Repack: python3 repack-boot.py stock-boot.img Image new-boot.img
-          3) Test WITHOUT flashing: fastboot boot new-boot.img
-             (some Xiaomi bootloaders reject fastboot boot; then stop, do not force)
-          4) Only if it boots and works: fastboot flash boot new-boot.img
-          5) Rollback: fastboot flash boot stock-boot.img
-          Do NOT flash dtbo/vendor_boot/vbmeta for the first test.
-          EOF
-          (cd dist && sha256sum * > SHA256SUMS.txt)
-          zip -r sunstone-kernelsu-NOT-TESTED.zip dist
-          ls -lh sunstone-kernelsu-NOT-TESTED.zip
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - name: Build debug APK
+        working-directory: app/android
+        run: gradle assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
+        with: {name: cth-kernelsu-manager-apk, path: app/android/app/build/outputs/apk/debug/app-debug.apk}
+      - name: Read version
+        id: ver
+        run: echo "version=$(grep -o "versionName '[^']*'" app/android/app/build.gradle | cut -d"'" -f2)" >> "$GITHUB_OUTPUT"
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
         with:
-          name: sunstone-kernelsu-NOT-TESTED
-          path: sunstone-kernelsu-NOT-TESTED.zip
-          if-no-files-found: error
-      - name: Upload build log (always)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
+          tag_name: app-v${{ steps.ver.outputs.version }}
+          name: CTH KernelSU Manager v${{ steps.ver.outputs.version }}
+          files: app/android/app/build/outputs/apk/debug/app-debug.apk
