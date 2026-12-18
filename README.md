@@ -37,7 +37,7 @@ Redmi Note 12 5G (`sunstone`) · HyperOS OS2.0.6.0.UMQTWXM (TW) · Android 14 ·
 ## Build fix (2026-12-18 review)
 - Clang: full prebuilts clone বাদ, শুধু clang-r416183b tarball (আগের clone বিশাল/টাইমআউট ঝুঁকি)।
 - `make | tee` ব্যর্থতা লুকাত (pipefail ছিল না) — এখন `set -o pipefail`, ব্যর্থ বিল্ড লাল হবে।
-- moonstone_defconfig uncompressed: target `Image` (Image.gz নয়) + `dtbo.img` (প্রথম টেস্টে stock dtbo-ই রাখো, flash কোরো না)।
+- moonstone_defconfig uncompressed: target শুধু `Image` (Image.gz নয়, এই tree-তে `dtbo.img` target নেই — stock dtbo/vendor_boot-ই রাখো, flash কোরো না); dtbs ঐচ্ছিক non-fatal।
 - KSU/KPROBES/KPROBE_EVENTS/OVERLAY_FS `scripts/config` দিয়ে force + `.config`-এ যাচাই, না থাকলে বিল্ড থামবে।
 - KernelSU setup.sh v0.9.5 tag থেকে pinned; modules ঐচ্ছিক input (default off); artifact-এ SHA256SUMS + kernel.config; build.log সবসময় upload।
 - repack: output=stock নিষেধ, ramdisk/os_version যাচাই, re-parse sanity check।

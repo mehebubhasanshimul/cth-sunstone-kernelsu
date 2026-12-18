@@ -59,25 +59,31 @@ jobs:
             grep -qx "$c=y" out/.config || { echo "MISSING $c"; grep "$c" out/.config || true; exit 1; }
           done
           grep -E 'CONFIG_(KSU|KPROBES|KPROBE_EVENTS|OVERLAY_FS|BUILD_ARM64_UNCOMPRESSED_KERNEL|BUILD_ARM64_DT_OVERLAY)=' out/.config
-      - name: Build Image + dtbo (pipefail so failures are not hidden)
+      - name: Build Image only (no dtbo.img target in this kernel tree)
         working-directory: kernel
         run: |
           set -o pipefail
           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
-          TARGETS="Image dtbo.img"
+          TARGETS="Image"
           if [ "${{ inputs.build_modules }}" = "true" ]; then TARGETS="$TARGETS modules"; fi
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             -j"$(nproc)" $TARGETS 2>&1 | tee ../build.log
           ls -lh out/arch/arm64/boot/
           test -s out/arch/arm64/boot/Image
+      - name: Build dtbs (optional, non-fatal)
+        working-directory: kernel
+        continue-on-error: true
+        run: |
+          export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- -j"$(nproc)" dtbs || echo "dtbs failed (non-fatal, stock dtbo/vendor_boot will be kept)"
+          ls out/arch/arm64/boot/dts/vendor/qcom/ 2>/dev/null | head || true
       - name: Package artifact
         run: |
           set -euo pipefail
           mkdir -p dist
           cp kernel/out/arch/arm64/boot/Image dist/
-          # dtbo included for reference only: keep STOCK dtbo/vendor_boot for first test
-          cp kernel/out/arch/arm64/boot/dtbo.img dist/dtbo-DO-NOT-FLASH-FIRST-TEST.img || true
+          # No dtbo.img target in this tree: keep STOCK dtbo/vendor_boot, do not flash them
           cp kernel/out/.config dist/kernel.config
           cp scripts/repack-boot.py dist/
           cat > dist/README-NOT-TESTED.txt <<'EOF'
