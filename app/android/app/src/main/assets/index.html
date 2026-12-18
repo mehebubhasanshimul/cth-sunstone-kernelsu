@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CTH KernelSU Manager</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#070b14;--card:#0e1626;--card2:#111c30;--line:#1e2c47;--txt:#e8eef8;--mut:#93a4bf;--grn:#22c55e;--grn2:#4ade80;--amb:#f59e0b;--red:#f87171;--acc:#22c55e}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;width:100%;overflow-x:hidden}
+body{padding-bottom:96px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#0b1220,#0b1220ee);padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:12px}
+.shield{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#14532d,#052e16);border:1px solid #22c55e66;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--grn2);font-weight:800;animation:pulse 2.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 #22c55e33}50%{box-shadow:0 0 0 9px #22c55e00}}
+h1{font-size:19px;margin:0} .sub{color:var(--mut);font-size:12px;margin-top:2px}
+main{padding:14px;max-width:640px;margin:0 auto;width:100%}
+.page{display:none}.page.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+.big{font-size:22px;font-weight:800}
+.ok{color:var(--grn2)} .warn{color:var(--amb)} .bad{color:var(--red)} .mut{color:var(--mut);font-size:13px;line-height:1.55}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #1c2a44;font-size:13px}
+.row:last-child{border-bottom:none}.row b{text-align:right;word-break:break-all}
+button{border:none;border-radius:14px;padding:14px 16px;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:10px}
+.btn{background:linear-gradient(90deg,#16a34a,#22c55e);color:#04150a}
+.btn2{background:#16233c;color:var(--txt);border:1px solid var(--line)}
+.btn3{background:#2a1c05;color:#fbbf24;border:1px solid #f59e0b55}
+code,pre{background:#05080f;border:1px solid var(--line);border-radius:12px;padding:10px;display:block;font-size:12px;overflow-x:auto;color:#a7f3d0;white-space:pre-wrap;word-break:break-all}
+.step{display:flex;gap:10px;margin:10px 0}.num{flex:0 0 26px;height:26px;border-radius:50%;background:#14532d;color:var(--grn2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #1c2a44;font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--grn);margin-top:1px}
+nav{position:fixed!important;left:0;right:0;bottom:0;z-index:9;background:#0a101dF2;border-top:1px solid var(--line);display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;color:var(--mut);margin:0;padding:8px 2px;font-size:12px;border-radius:14px}
+nav button.on{color:#04150a;background:linear-gradient(90deg,#16a34a,#4ade80)}
+nav .ic{display:block;font-size:19px;margin-bottom:2px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;border:1px solid var(--line);color:var(--mut);margin:2px}
+.mod{padding:10px 0;border-bottom:1px dashed #1c2a44}.mod:last-child{border-bottom:none}
+select{width:100%;padding:12px;border-radius:12px;background:#0a1220;color:var(--txt);border:1px solid var(--line);font-size:14px}
+</style></head><body>
+<header><div class="logo"><div class="shield">&gt;_</div>
+<div><h1>CTH KernelSU Manager</h1><div class="sub">MEHEBUB HASAN SHIMUL · CYBER TEAM HELP · <span id="ver">v1.0.0</span></div></div></div></header>
+<main>
+<!-- HOME -->
+<section class="page on" id="p-home">
+ <div class="card"><h2>🔐 Root / KernelSU অবস্থা</h2>
+  <div class="big warn" id="rootState">এখনো চেক হয়নি</div>
+  <p class="mut" id="rootDetail">নিচের বাটনে চাপ দিলে root permission চাইতে পারে। এটা শুধু পড়ার চেক (<code style="display:inline;padding:1px 6px">id</code>) — কিছু flash বা বদল হবে না।</p>
+  <button class="btn" onclick="checkRoot()">Root / KernelSU চেক করো</button>
+  <div style="margin-top:8px"><span class="chip" id="chipKsuMgr">KernelSU Manager: ?</span><span class="chip" id="chipMagisk">Magisk: ?</span><span class="chip" id="chipSu">su binary: ?</span></div>
+ </div>
+ <div class="card"><h2>📱 ডিভাইস / Kernel তথ্য</h2><div id="devInfo"><p class="mut">লোড হচ্ছে…</p></div></div>
+ <div class="card"><h2>🎯 তোমার ফোনের টার্গেট</h2>
+  <div class="row"><span>ডিভাইস</span><b>Redmi Note 12 5G (sunstone)</b></div>
+  <div class="row"><span>Firmware</span><b>OS2.0.6.0.UMQTWXM</b></div>
+  <div class="row"><span>Android / Kernel</span><b>14 / 5.4.289-qgki</b></div>
+  <div class="row"><span>KernelSU</span><b>v0.9.5 (non-GKI)</b></div>
+  <p class="mut">⚠️ বিল্ড করা kernel এখনো <b>boot test হয়নি</b>। HyperOS-এ WiFi/ক্যামেরা/fingerprint ভাঙতে পারে। Stock boot.img ছাড়া এগোবে না।</p>
+ </div>
+</section>
+<!-- GUIDE -->
+<section class="page" id="p-guide">
+ <div class="card"><h2>⬇️ ১) Kernel artifact ডাউনলোড</h2>
+  <p class="mut">GitHub Actions-এর success run থেকে <b>sunstone-kernelsu-NOT-TESTED</b> artifact নামাও। ওর ভিতরে <b>Image</b> (kernel), repack script আর README আছে। এটা APK না, অ্যাপ থাকবে না — সেটাই স্বাভাবিক।</p>
+  <button class="btn" onclick="openUrl('https://github.com/mehebubhasanshimul/cth-sunstone-kernelsu/actions')">GitHub Actions খোলো</button>
+  <button class="btn2" onclick="openUrl('https://github.com/tiann/KernelSU/releases/tag/v0.9.5')">KernelSU Manager v0.9.5 (official)</button>
+ </div>
+ <div class="card"><h2>💾 ২) Stock boot ব্যাকআপ (আগে!)</h2>
+  <p class="mut">তোমার stock <b>boot.img</b> (134,217,728 bytes) দুই জায়গায় কপি রাখো — এটাই rollback। ব্যাকআপ ছাড়া পরের ধাপে যাবে না।</p>
+  <div id="checks"></div>
+ </div>
+ <div class="card"><h2>🛠️ ৩) Repack (stock ramdisk রেখে)</h2>
+  <p class="mut">কম্পিউটার/Termux-এ artifact-এর script দিয়ে নতুন boot বানাও:</p>
+  <pre id="cmdRepack">python3 repack-boot.py stock-boot.img Image new-boot.img</pre>
+  <button class="btn2" onclick="copyEl('cmdRepack')">কমান্ড কপি করো</button>
+ </div>
+ <div class="card"><h2>🧪 ৪) Fastboot boot test (flash না করে)</h2>
+  <div class="step"><div class="num">1</div><div>ফোন Fastboot মোডে নাও (Power + Volume Down), কম্পিউটার/OTG ফোনে লাগাও।</div></div>
+  <div class="step"><div class="num">2</div><div>আগে শুধু টেস্ট বুট:</div></div>
+  <pre id="cmdBoot">fastboot boot new-boot.img</pre>
+  <button class="btn2" onclick="copyEl('cmdBoot')">কমান্ড কপি করো</button>
+  <p class="mut">কিছু Xiaomi bootloader <b>fastboot boot</b> reject করে — reject হলে থামো, জোর কোরো না। বুট না হলে শুধু reboot, কিছু flash হয়নি।</p>
+  <div class="step"><div class="num">3</div><div>ঠিকমতো বুট + WiFi/ক্যামেরা/fingerprint চললে তবেই flash:</div></div>
+  <pre id="cmdFlash">fastboot flash boot new-boot.img</pre>
+  <button class="btn3" onclick="copyEl('cmdFlash')">Flash কমান্ড কপি (সাবধান)</button>
+  <div class="step"><div class="num">4</div><div>সমস্যা হলে rollback:</div></div>
+  <pre id="cmdRoll">fastboot flash boot stock-boot.img</pre>
+  <button class="btn2" onclick="copyEl('cmdRoll')">Rollback কমান্ড কপি</button>
+  <p class="mut">🚫 dtbo / vendor_boot / vbmeta ছোঁবে না। Magisk আর KernelSU একসাথে নয়। এই অ্যাপ নিজে কিছু flash করে না।</p>
+ </div>
+</section>
+<!-- MODULES -->
+<section class="page" id="p-modules">
+ <div class="card"><h2>🧩 Module তালিকা</h2>
+  <p class="mut">Root থাকলে KernelSU/Magisk module-গুলো দেখাবে (শুধু তালিকা, এখান থেকে বদলানো যাবে না — বদলাতে official KernelSU Manager ব্যবহার করো)।</p>
+  <button class="btn" onclick="listModules()">Module দেখাও</button>
+  <div id="modList" style="margin-top:8px"></div>
+ </div>
+</section>
+<!-- SETTINGS -->
+<section class="page" id="p-settings">
+ <div class="card"><h2>🔄 অ্যাপ আপডেট</h2>
+  <p class="mut" id="updState">GitHub Releases থেকে নতুন ভার্সন আছে কিনা দেখো।</p>
+  <button class="btn" onclick="checkUpdate()">আপডেট চেক করো</button>
+  <button class="btn2" onclick="openUrl('https://github.com/mehebubhasanshimul/cth-sunstone-kernelsu/releases/latest/download/app-debug.apk')">সর্বশেষ APK ডাউনলোড</button>
+ </div>
+ <div class="card"><h2>🎨 থিম</h2>
+  <select id="accent" onchange="setAccent(this.value)">
+   <option value="#22c55e">সবুজ (KernelSU)</option><option value="#38bdf8">নীল</option>
+   <option value="#f59e0b">কমলা</option><option value="#e879f9">বেগুনি</option>
+  </select>
+ </div>
+ <div class="card"><h2>👨‍💻 Developer</h2>
+  <div class="row"><span>Developer</span><b>MEHEBUB HASAN SHIMUL</b></div>
+  <div class="row"><span>Organization</span><b>CYBER TEAM HELP</b></div>
+  <div class="row"><span>Kernel repo</span><b>cth-sunstone-kernelsu</b></div>
+  <button class="btn2" onclick="openUrl('https://github.com/mehebubhasanshimul/cth-sunstone-kernelsu')">GitHub repo খোলো</button>
+  <p class="mut">এই অ্যাপ companion/guide মাত্র: status চেক, তথ্য আর ধাপ দেখায়। Flash, partition লেখা বা root দেওয়ার কাজ এটা করে না। নিজের ফোনে, নিজের ঝুঁকিতে।</p>
+ </div>
+</section>
+</main>
+<nav>
+ <button class="on" onclick="go('home',this)"><span class="ic">🏠</span>হোম</button>
+ <button onclick="go('guide',this)"><span class="ic">📖</span>গাইড</button>
+ <button onclick="go('modules',this)"><span class="ic">🧩</span>Module</button>
+ <button onclick="go('settings',this)"><span class="ic">⚙️</span>সেটিংস</button>
+</nav>
+<script>
+var $=function(id){return document.getElementById(id)};
+function go(p,btn){document.querySelectorAll('.page').forEach(function(e){e.classList.remove('on')});
+ $('p-'+p).classList.add('on');document.querySelectorAll('nav button').forEach(function(e){e.classList.remove('on')});btn.classList.add('on');window.scrollTo(0,0)}
+function openUrl(u){if(window.Android)Android.openUrl(u);else window.open(u,'_blank')}
+function copyEl(id){var t=$(id).innerText;if(window.Android)Android.copyText(t);else if(navigator.clipboard)navigator.clipboard.writeText(t)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+/* checklist (saved) */
+var CHECKS=['Stock boot.img ফোনে কপি রাখা আছে','Stock boot.img অন্য ফোন/কম্পিউটারেও কপি আছে','Artifact (Image) ডাউনলোড হয়েছে','দুই ফোনেই চার্জ ৭০%+','কেবল/OTG ঠিক আছে','ডেটা ব্যাকআপ নেওয়া আছে'];
+function renderChecks(){var saved={};try{saved=JSON.parse(localStorage.getItem('cth-ksu-checks')||'{}')}catch(e){}
+ $('checks').innerHTML=CHECKS.map(function(c,i){return '<label class="check"><input type="checkbox" data-i="'+i+'" '+(saved[i]?'checked':'')+' onchange="saveCheck(this)"><span>'+esc(c)+'</span></label>'}).join('')}
+function saveCheck(el){var saved={};try{saved=JSON.parse(localStorage.getItem('cth-ksu-checks')||'{}')}catch(e){}
+ saved[el.dataset.i]=el.checked;localStorage.setItem('cth-ksu-checks',JSON.stringify(saved))}
+renderChecks();
+/* device info */
+function showDevice(d){
+ var rows=[['মডেল',d.model],['Codename',d.device],['Brand',d.brand],['Android',d.android+' (SDK '+d.sdk+')'],
+ ['Kernel',d.kernel],['ABI',d.abi],['Verified boot',d.verifiedBoot||'—'],
+ ['Bootloader locked',d.flashLocked==='1'?'হ্যাঁ ⚠️':(d.flashLocked==='0'?'না (unlocked)':'—')],
+ ['vbmeta state',d.vbmetaState||'—'],['Fingerprint',d.fingerprint]];
+ $('devInfo').innerHTML=rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'}).join('');
+ $('chipKsuMgr').textContent='KernelSU Manager: '+(d.ksuManagerInstalled?'ইনস্টল আছে':'নেই');
+ $('chipMagisk').textContent='Magisk: '+(d.magiskInstalled?'ইনস্টল আছে':'নেই');
+ $('chipSu').textContent='su binary: '+(d.suBinary?'আছে':'নেই');
+}
+if(window.Android){try{$('ver').textContent='v'+Android.appVersion();showDevice(JSON.parse(Android.deviceInfo()))}catch(e){}}
+else{showDevice({model:'Browser preview',device:'sunstone',brand:'Redmi',android:'14',sdk:34,kernel:'5.4.289-qgki',abi:'arm64-v8a',verifiedBoot:'orange',flashLocked:'0',vbmetaState:'unlocked',fingerprint:'Redmi/sunstone/sunstone:14/OS2.0.6.0.UMQTWXM',ksuManagerInstalled:false,magiskInstalled:false,suBinary:false})}
+/* root check */
+function checkRoot(){$('rootState').textContent='চেক হচ্ছে…';$('rootState').className='big warn';
+ if(window.Android)Android.checkRoot();
+ else setTimeout(function(){window.onRootResult(JSON.stringify({ok:false,output:'',error:'browser preview',ksuDir:false}))},400)}
+window.onRootResult=function(s){var r;try{r=JSON.parse(s)}catch(e){r={ok:false}}
+ if(r.ok&&r.ksuDir){$('rootState').textContent='✅ KernelSU root সক্রিয়';$('rootState').className='big ok'}
+ else if(r.ok){$('rootState').textContent='✅ Root আছে (KernelSU ফোল্ডার মেলেনি)';$('rootState').className='big ok'}
+ else{$('rootState').textContent='❌ Root পাওয়া যায়নি';$('rootState').className='big bad'}
+ $('rootDetail').textContent=(r.output||'')+(r.error?(' '+r.error):'')||'su permission দেওয়া হয়নি বা root নেই।'};
+/* modules */
+function listModules(){$('modList').innerHTML='<p class="mut">লোড হচ্ছে…</p>';
+ if(window.Android)Android.listModules();
+ else setTimeout(function(){window.onModulesResult(JSON.stringify({ok:false,output:''}))},400)}
+window.onModulesResult=function(s){var r;try{r=JSON.parse(s)}catch(e){r={ok:false,output:''}}
+ if(!r.ok||!r.output){$('modList').innerHTML='<p class="mut">Module পাওয়া যায়নি — root নেই, বা কোনো module ইনস্টল নেই। আগে হোম থেকে root চেক করো।</p>';return}
+ $('modList').innerHTML=r.output.split('\n').filter(Boolean).map(function(l){var p=l.split('|');
+  return '<div class="mod"><b>'+esc(p[1]||p[0])+'</b> <span class="chip">'+esc(p[2]||'')+'</span> <span class="chip">'+(p[3]==='disabled'?'বন্ধ':'চালু')+'</span><div class="mut">'+esc(p[0])+'</div></div>'}).join('')};
+/* update */
+function checkUpdate(){$('updState').textContent='চেক হচ্ছে…';
+ if(window.Android)Android.checkUpdate();
+ else setTimeout(function(){window.onUpdateResult(JSON.stringify({status:'network-error',current:'1.0.0'}))},400)}
+function cmpVer(a,b){a=String(a).replace(/^v/,'').split('.').map(Number);b=String(b).replace(/^v/,'').split('.').map(Number);
+ for(var i=0;i<3;i++){if((a[i]||0)>(b[i]||0))return 1;if((a[i]||0)<(b[i]||0))return -1}return 0}
+window.onUpdateResult=function(s){var r;try{r=JSON.parse(s)}catch(e){r={status:'?'}}
+ if(r.status==='ok'){var c=cmpVer(r.tag,r.current);
+  $('updState').textContent=c>0?('🆕 নতুন আপডেট আছে: '+r.tag+' (তোমার v'+r.current+') — নিচের বাটনে APK নামাও।'):('✅ সর্বশেষ ভার্সনই আছে (v'+r.current+')।')}
+ else if(r.status==='no-release')$('updState').textContent='এখনো কোনো Release নেই (repo/workflow তৈরি হলে আসবে)।';
+ else if(r.status==='network-error')$('updState').textContent='নেটওয়ার্ক এরর — ইন্টারনেট চেক করে আবার চেষ্টা করো।';
+ else $('updState').textContent='আপডেট চেক ব্যর্থ: '+r.status;};
+/* theme */
+function setAccent(c){document.documentElement.style.setProperty('--acc',c);localStorage.setItem('cth-ksu-accent',c)}
+var savedAccent=localStorage.getItem('cth-ksu-accent');if(savedAccent){setAccent(savedAccent);$('accent').value=savedAccent}
+</script></body></html>

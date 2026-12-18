@@ -41,3 +41,8 @@ Redmi Note 12 5G (`sunstone`) · HyperOS OS2.0.6.0.UMQTWXM (TW) · Android 14 ·
 - KSU/KPROBES/KPROBE_EVENTS/OVERLAY_FS `scripts/config` দিয়ে force + `.config`-এ যাচাই, না থাকলে বিল্ড থামবে।
 - KernelSU setup.sh v0.9.5 tag থেকে pinned; modules ঐচ্ছিক input (default off); artifact-এ SHA256SUMS + kernel.config; build.log সবসময় upload।
 - repack: output=stock নিষেধ, ramdisk/os_version যাচাই, re-parse sanity check।
+
+## CTH KernelSU Manager App
+- Companion app `app/` ফোল্ডারে: root/KernelSU চেক, গাইড, module তালিকা, আপডেট চেক। অ্যাপ নিজে কিছু flash করে না।
+- APK বিল্ড: `.github/workflows/build-app.yml`-এ `app/docs/github-actions-build.yml`-এর লেখা পেস্ট করে Actions চালাও (working directory `app/android`)।
+- Kernel artifact-এ APK থাকে না; APK আসবে app workflow-এর Release থেকে।

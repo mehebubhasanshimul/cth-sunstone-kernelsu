@@ -1,0 +1,30 @@
+name: Build CTH KernelSU Manager APK
+on:
+  push:
+    paths: ['app/**']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - name: Build debug APK
+        working-directory: app/android
+        run: gradle assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: {name: cth-kernelsu-manager-apk, path: app/android/app/build/outputs/apk/debug/app-debug.apk}
+      - name: Read version
+        id: ver
+        run: echo "version=$(grep -o "versionName '[^']*'" app/android/app/build.gradle | cut -d"'" -f2)" >> "$GITHUB_OUTPUT"
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ steps.ver.outputs.version }}
+          name: CTH KernelSU Manager v${{ steps.ver.outputs.version }}
+          files: app/android/app/build/outputs/apk/debug/app-debug.apk
