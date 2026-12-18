@@ -1,0 +1,39 @@
+name: Build sunstone KernelSU kernel (NOT TESTED)
+on: [workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison flex libssl-dev libelf-dev dwarves lz4 zstd cpio python3 git curl zip
+      - name: Clone kernel (crDroid sm6375 14.0)
+        run: git clone --depth=1 -b 14.0 https://github.com/crdroidandroid/android_kernel_xiaomi_sm6375 kernel
+      - name: Clang r416183b (AOSP prebuilt, per build.config.common)
+        run: |
+          git clone --depth=1 https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 clang-repo || true
+          ls clang-repo/clang-r416183b/bin/clang || echo "fallback: use runner clang"
+      - name: Integrate KernelSU v0.9.5 (non-GKI, kprobe)
+        working-directory: kernel
+        run: |
+          curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s v0.9.5
+          grep -E 'CONFIG_(KPROBES|KPROBE_EVENTS|OVERLAY_FS)=' arch/arm64/configs/moonstone_defconfig || true
+          echo 'CONFIG_KSU=y' >> arch/arm64/configs/moonstone_defconfig
+      - name: Build
+        working-directory: kernel
+        run: |
+          export PATH="$GITHUB_WORKSPACE/clang-repo/clang-r416183b/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 moonstone_defconfig
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 -j"$(nproc)" Image.gz dtbs modules 2>&1 | tee ../build.log
+          ls -lh out/arch/arm64/boot/
+      - name: Package AnyKernel-style zip + Image
+        run: |
+          mkdir -p dist
+          cp kernel/out/arch/arm64/boot/Image.gz dist/ || cp kernel/out/arch/arm64/boot/Image dist/
+          cp scripts/repack-boot.py dist/
+          echo "NOT TESTED - sunstone OS2.0.6.0.UMQTWXM - test with fastboot boot first, keep stock boot.img for rollback" > dist/README-NOT-TESTED.txt
+          cd dist && zip -r ../sunstone-kernelsu-NOT-TESTED.zip .
+      - uses: actions/upload-artifact@v4
+        with: {name: sunstone-kernelsu-NOT-TESTED, path: "sunstone-kernelsu-NOT-TESTED.zip\nbuild.log"}
